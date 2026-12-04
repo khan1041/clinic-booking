@@ -1,55 +1,74 @@
 
 
-# Clinic Triage & Appointment Agent
+# Clinic Triage & Appointment Booking System
 
-An AI-powered clinic front-desk triage and appointment scheduling system built with **Next.js (App Router)**, **TypeScript**, **MongoDB**, **LangChain**, and **LangGraph**, featuring role-based access control for clinic administrators and staff.
+A full-stack clinic triage chat, patient appointment booking, and admin queue management application built with **Next.js (App Router, TypeScript)**, **MongoDB / Mongoose**, **Tailwind CSS**, and **Lucide React**. It combines symptom/service guidance, automated email notifications, serial & reporting-time assignment, and role-based access control.
 
-> **Project Status:** Backend architecture, database models, authentication middleware, and LangGraph agent workflows are complete. **Frontend UI (Patient Chat & Admin/Staff Dashboard) and full end-to-end integration are coming soon.**
+## Key Features & Workflows
 
----
-
-## Core Functionality
-
-- **Automated Patient Triage:** Classifies incoming inquiries into service FAQs, appointment bookings, rescheduling/cancellations, or urgent red-flag escalations.
-- **Urgent Red-Flag Escalation:** Detects acute/emergency symptoms immediately, bypasses routine scheduling, advises urgent in-person care, and flags the session for priority staff follow-up.
-- **Conflict-Free Slot Booking:** Checks real-time slot availability against MongoDB and prevents double-booking using partial unique indexes and validation tools.
-- **Role-Based Admin & Staff Panel (Backend Ready):** Secures dashboard and management endpoints using `HttpOnly` JWT cookies (`admin` and `staff` roles) to oversee appointments, triage logs, escalations, and clinic services.
-
----
+- **Authentication & Session Management:** User registration (`name`, `email`, `phone`, `password`) and sign-in with session/token handling (`JWT_SECRET`, `AUTH_SECRET`, `jose` / auth helpers) and HTTP-only cookies, keeping user details such as `phone` synced across the UI.
+- **Role-Based Routing & Session Guards:**
+  - Authenticated `admin` users are routed to `/admin`, while standard/patient users are routed to `/`.
+  - Unauthenticated requests or logout actions redirect cleanly to `/login`.
+- **Triage Chat & Appointment Booking:** Authenticated users can explore clinic services, interact with the triage/booking assistant (`OPENAI_API_KEY`, `OPENAI_BASE_URL`, `LLM_MODEL`), and submit appointment requests with date, service selection, and notes.
+- **Automated Email Notifications:** Supports SMTP-based email delivery (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`) for booking/confirmation updates.
+- **Admin Appointment Desk:** Admins can review incoming booking requests, assign reporting times, track serial numbers, confirm or cancel appointments, and refresh live queue data.
+- **Clean Clinical UI:** Built with a `zinc` + `teal` interface and `lucide-react` iconography, with Next.js dev indicators disabled (`devIndicators: false`).
 
 ## Tech Stack
 
-- **Framework:** Next.js (App Router), TypeScript
-- **AI & Orchestration:** LangChain, LangGraph (`Annotation.Root`, conditional routing, structured outputs), OpenRouter (`openai/gpt-4o-mini`)
-- **Database & ODM:** MongoDB Atlas, Mongoose
-- **Authentication & Validation:** `jose` (JWT), `bcryptjs`, Zod
+- **Frontend & Full-Stack Framework:** Next.js (App Router), React, TypeScript
+- **Styling & Icons:** Tailwind CSS, Lucide React
+- **Database & ODM:** MongoDB, Mongoose
+- **AI & Messaging:** OpenAI-compatible LLM integration, Nodemailer / SMTP email notifications
+- **Authentication:** JWT (`jose`), custom auth/encryption helpers, cookie-backed sessions
 
----
+## Project Structure Overview
 
-## Backend Project Structure
+- `src/app/` — App Router pages (`login`, `register`, `admin`, main booking/triage view) and API route handlers (`/api/auth/*`, `/api/admin/appointments/*`, chat/booking routes)
+- `src/lib/` — Database connection, authentication helpers, JWT/session utilities, and email/service helpers
+- `next.config.ts` — Next.js configuration (`devIndicators: false`, Turbopack/CSS setup)
 
-```text
-src/
-├── agent/
-│   ├── state.ts          # LangGraph state definition (intent, urgency, booking details)
-│   ├── tools.ts          # MongoDB tools (lookup services, check slots, book appointment)
-│   ├── nodes.ts          # Triage extraction, urgent escalation, tool execution, response nodes
-│   └── graph.ts          # Compiled StateGraph workflow
-├── app/
-│   └── api/
-│       ├── auth/         # Login, logout, and current user session endpoints
-│       ├── chat/         # Main triage & booking agent endpoint
-│       ├── services/     # Clinic services & fee management API
-│       ├── appointments/ # Appointment listing & status update API
-│       └── triage-logs/  # Triage session history & escalation management API
-├── lib/
-│   ├── db.ts             # Cached MongoDB connection
-│   ├── jwt.ts            # JWT sign & verify helpers
-│   ├── llm.ts            # OpenRouter ChatOpenAI client configuration
-│   └── seed.ts           # Default admin/staff users & initial clinic services
-├── models/
-│   ├── User.ts           # Admin & staff user schema
-│   ├── Service.ts        # Clinic service schema
-│   ├── Appointment.ts    # Appointment schema with active-slot unique index
-│   └── TriageLog.ts      # Conversation history & urgency escalation schema
-└── middleware.ts         # Route & API protection for dashboard and staff operations
+## Getting Started Locally
+
+1. **Install dependencies:**
+
+       npm install
+
+2. **Set up environment variables:**
+   Create a `.env.local` file in the project root with your environment variables:
+
+       MONGODB_URI=your_mongodb_connection_string
+       JWT_SECRET=your_jwt_secret
+       AUTH_SECRET=your_auth_secret
+       OPENAI_API_KEY=your_api_key
+       OPENAI_BASE_URL=https://openrouter.ai/api/v1
+       LLM_MODEL=your_selected_model
+
+       # Email Notifications (SMTP)
+       SMTP_HOST=smtp.gmail.com
+       SMTP_PORT=587
+       SMTP_USER=your_email@example.com
+       SMTP_PASS=your_app_password
+       SMTP_FROM="Clinic Desk <your_email@example.com>"
+
+   > Never commit `.env` or `.env.local` files to version control.
+
+3. **Run in development mode:**
+
+       npm run dev
+
+   Open `http://localhost:3000` in your browser.
+
+4. **Build and run for production:**
+
+       npm run build
+       npm start
+
+## Engineering Roadmap & Problems to Solve
+
+- **Prevent Double-Booking & Slot Conflicts:** Enforce atomic slot checks or per-day/per-service capacity limits on the backend so concurrent requests cannot overbook a slot.
+- **Server-Side Route & API Hardening:** Pair client checks with Next.js middleware and strict server-side role verification on every protected route and mutation endpoint.
+- **Delivery Reliability & Retry Queue for Emails:** Handle transient SMTP failures gracefully with retry logic or status logging so booking confirmations aren't silently missed.
+- **Audit Trail & Status History:** Record timestamps, status transitions, and acting admin identifiers for accountability across multi-staff shifts.
+- **Input Validation & Edge-Case Resilience:** Add strict schema validation (phone number format, past-date blocking, reporting-time format) and clear user-facing recovery states for network or DB errors.
