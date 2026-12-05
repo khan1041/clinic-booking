@@ -171,6 +171,7 @@ ${transcript}`;
   const missingFields =
     intent === "book_appointment" ? computeMissingFields(mergedDetails) : [];
 
+    
   return {
     intent,
     urgencyLevel,
