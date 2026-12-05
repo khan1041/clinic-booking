@@ -1,10 +1,9 @@
-
-
 import mongoose, { Document, Model, Schema, Types } from "mongoose";
 
 export type AppointmentStatus = "pending" | "confirmed" | "cancelled";
 
 export interface IAppointment extends Document {
+  bookingCode: string | null;
   userId: Types.ObjectId | null;
   patientName: string;
   patientEmail: string;
@@ -21,6 +20,13 @@ export interface IAppointment extends Document {
 
 const AppointmentSchema = new Schema<IAppointment>(
   {
+    bookingCode: {
+      type: String,
+      default: null,
+      unique: true,
+      sparse: true,
+      trim: true,
+    },
     userId: {
       type: Schema.Types.ObjectId,
       ref: "User",

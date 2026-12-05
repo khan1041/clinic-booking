@@ -1,9 +1,13 @@
-
-
 import { NextRequest, NextResponse } from "next/server";
+import { randomBytes } from "crypto";
 import connectDB from "@/lib/mongodb";
 import { getCurrentUser } from "@/lib/auth";
 import Appointment from "@/models/Appointment";
+
+function generateBookingCode(): string {
+  const token = randomBytes(3).toString("hex").toUpperCase();
+  return `CLN-${Date.now().toString().slice(-5)}-${token}`;
+}
 
 export async function GET() {
   try {
@@ -22,7 +26,7 @@ export async function GET() {
   } catch (err) {
     console.error("Appointments GET error:", err);
     return NextResponse.json(
-      { error: "বুকিং লিস্ট লোড করা যায়নি।" },
+      { error: "বুকিং লিস্ট লোড করা যায়নি।" },
       { status: 500 }
     );
   }
@@ -43,14 +47,17 @@ export async function POST(req: NextRequest) {
 
     if (!serviceName || !preferredDate) {
       return NextResponse.json(
-        { error: "সার্ভিস এবং পছন্দের তারিখ দেওয়া বাধ্যতামূলক।" },
+        { error: "সার্ভিস এবং পছন্দের তারিখ দেওয়া বাধ্যতামূলক।" },
         { status: 400 }
       );
     }
 
     await connectDB();
 
+    const bookingCode = generateBookingCode();
+
     const appointment = await Appointment.create({
+      bookingCode,
       userId: currentUser.userId,
       patientName: currentUser.name,
       patientEmail: currentUser.email,
@@ -64,13 +71,13 @@ export async function POST(req: NextRequest) {
     });
 
     return NextResponse.json(
-      { message: "বুকিং রিকোয়েস্ট জমা হয়েছে।", appointment },
+      { message: "বুকিং রিকোয়েস্ট জমা হয়েছে।", appointment },
       { status: 201 }
     );
   } catch (err) {
     console.error("Appointments POST error:", err);
     return NextResponse.json(
-      { error: "বুকিং রিকোয়েস্ট তৈরি করা যায়নি।" },
+      { error: "বুকিং রিকোয়েস্ট তৈরি করা যায়নি।" },
       { status: 500 }
     );
   }
