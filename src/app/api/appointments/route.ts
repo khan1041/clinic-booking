@@ -1,3 +1,5 @@
+
+
 import { NextRequest, NextResponse } from "next/server";
 import { randomBytes } from "crypto";
 import connectDB from "@/lib/mongodb";
@@ -41,9 +43,16 @@ export async function POST(req: NextRequest) {
 
     const body = await req.json();
     const serviceName = String(body.serviceName || "").trim();
-    const preferredDate = String(body.preferredDate || "").trim();
-    const patientPhone = String(body.patientPhone || "").trim();
-    const notes = String(body.notes || "").trim();
+    const preferredDate = String(
+      body.preferredDate || body.appointmentDate || ""
+    ).trim();
+    const preferredTime = String(
+      body.preferredTime || body.appointmentTime || ""
+    ).trim();
+    const patientPhone = String(
+      body.patientPhone || body.phone || ""
+    ).trim();
+    const rawNotes = String(body.notes || "").trim();
 
     if (!serviceName || !preferredDate) {
       return NextResponse.json(
@@ -52,18 +61,28 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const notes = preferredTime
+      ? [rawNotes, `Preferred time: ${preferredTime}`].filter(Boolean).join(" | ")
+      : rawNotes;
+
     await connectDB();
+    await Appointment.collection
+      .dropIndex("appointmentDate_1_appointmentTime_1")
+      .catch(() => {});
 
     const bookingCode = generateBookingCode();
 
     const appointment = await Appointment.create({
       bookingCode,
       userId: currentUser.userId,
-      patientName: currentUser.name,
+      patientName: String(body.patientName || currentUser.name || "").trim(),
       patientEmail: currentUser.email,
       patientPhone,
       serviceName,
       preferredDate,
+      preferredTime: preferredTime || null,
+      appointmentDate: preferredDate,
+      appointmentTime: preferredTime || null,
       notes,
       status: "pending",
       serialNumber: null,
@@ -82,3 +101,4 @@ export async function POST(req: NextRequest) {
     );
   }
 }
+

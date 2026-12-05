@@ -1,3 +1,6 @@
+
+
+
 import mongoose, { Document, Model, Schema, Types } from "mongoose";
 
 export type AppointmentStatus = "pending" | "confirmed" | "cancelled";
@@ -10,6 +13,9 @@ export interface IAppointment extends Document {
   patientPhone: string;
   serviceName: string;
   preferredDate: string;
+  preferredTime: string | null;
+  appointmentDate: string | null;
+  appointmentTime: string | null;
   notes: string;
   status: AppointmentStatus;
   serialNumber: string | null;
@@ -57,6 +63,21 @@ const AppointmentSchema = new Schema<IAppointment>(
     preferredDate: {
       type: String,
       required: true,
+      trim: true,
+    },
+    preferredTime: {
+      type: String,
+      default: null,
+      trim: true,
+    },
+    appointmentDate: {
+      type: String,
+      default: null,
+      trim: true,
+    },
+    appointmentTime: {
+      type: String,
+      default: null,
       trim: true,
     },
     notes: {

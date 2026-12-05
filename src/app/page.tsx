@@ -1,4 +1,6 @@
 
+
+
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
@@ -122,7 +124,7 @@ export default function HomeTriagePage() {
   useEffect(() => {
     async function initPage() {
       try {
-        const meRes = await fetch("/api/auth/me");
+        const meRes = await fetch("/api/auth/me", { credentials: "include" });
         if (!meRes.ok) {
           router.replace("/login");
           return;
@@ -159,8 +161,8 @@ export default function HomeTriagePage() {
         const currentTime = formatTimeNow(new Date());
 
         const [chatRes, apptRes] = await Promise.all([
-          fetch("/api/chat"),
-          fetch("/api/appointments"),
+          fetch("/api/chat", { credentials: "include" }),
+          fetch("/api/appointments", { credentials: "include" }),
         ]);
 
         if (chatRes.ok) {
@@ -277,6 +279,7 @@ export default function HomeTriagePage() {
     }
 
     setErrorMsg(null);
+    setBookingError(null);
     setIsSending(true);
 
     const nowLabel = formatTimeNow(new Date());
@@ -295,6 +298,7 @@ export default function HomeTriagePage() {
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        credentials: "include",
         body: JSON.stringify({
           sessionId: activeSession,
           message: trimmed,
@@ -341,14 +345,28 @@ export default function HomeTriagePage() {
       }
 
       if (data?.bookingDetails && typeof data.bookingDetails === "object") {
+        const incoming = data.bookingDetails;
         setBookingDetails((prev) => ({
           ...prev,
-          ...data.bookingDetails,
+          ...incoming,
           patientName:
-            data.bookingDetails.patientName || prev.patientName || user?.name || "",
+            incoming.patientName || prev.patientName || user?.name || "",
           patientEmail:
-            data.bookingDetails.patientEmail || prev.patientEmail || user?.email || "",
-          phone: data.bookingDetails.phone || prev.phone || user?.phone || "",
+            incoming.patientEmail || prev.patientEmail || user?.email || "",
+          phone: incoming.phone || prev.phone || user?.phone || "",
+          serviceName: incoming.serviceName || prev.serviceName || "",
+          appointmentDate:
+            incoming.appointmentDate ||
+            incoming.date ||
+            incoming.preferredDate ||
+            prev.appointmentDate ||
+            "",
+          appointmentTime:
+            incoming.appointmentTime ||
+            incoming.time ||
+            incoming.preferredTime ||
+            prev.appointmentTime ||
+            "",
         }));
       }
     } catch {
@@ -367,10 +385,16 @@ export default function HomeTriagePage() {
     setBookingFeedback(null);
     setBookingError(null);
 
-    const serviceToBook = (bookingDetails.serviceName || "General Consultation").trim();
-    const dateToBook = (
-      bookingDetails.appointmentDate || new Date().toISOString().slice(0, 10)
-    ).trim();
+    const serviceToBook = (bookingDetails.serviceName || "").trim();
+    const dateToBook = (bookingDetails.appointmentDate || "").trim();
+    const timeToBook = (bookingDetails.appointmentTime || "").trim();
+
+    if (!serviceToBook || !dateToBook || !timeToBook) {
+      setBookingError(
+        "সার্ভিস, তারিখ এবং সময় পূর্ণ করুন—চ্যাটে আপনার পছন্দের সার্ভিস, তারিখ ও সময় জানিয়ে তারপর সাবমিট করুন।"
+      );
+      return;
+    }
 
     const patientNameToSend = (bookingDetails.patientName || user?.name || "").trim();
     const patientEmailToSend = (bookingDetails.patientEmail || user?.email || "").trim();
@@ -383,8 +407,8 @@ export default function HomeTriagePage() {
     if (patientEmailToSend) {
       extraNoteParts.push(`Email: ${patientEmailToSend}`);
     }
-    if (bookingDetails.appointmentTime) {
-      extraNoteParts.push(`Preferred Time: ${bookingDetails.appointmentTime}`);
+    if (timeToBook) {
+      extraNoteParts.push(`Preferred Time: ${timeToBook}`);
     }
     if (bookingDetails.notes) {
       extraNoteParts.push(bookingDetails.notes);
@@ -395,9 +419,11 @@ export default function HomeTriagePage() {
       const res = await fetch("/api/appointments", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        credentials: "include",
         body: JSON.stringify({
           serviceName: serviceToBook,
           preferredDate: dateToBook,
+          preferredTime: timeToBook,
           patientName: patientNameToSend,
           patientEmail: patientEmailToSend,
           patientPhone: patientPhoneToSend,
@@ -406,6 +432,12 @@ export default function HomeTriagePage() {
       });
 
       const data = await res.json();
+
+      if (res.status === 401) {
+        setBookingError("আপনার সেশন শেষ হয়ে গেছে। অনুগ্রহ করে আবার লগইন করুন।");
+        return;
+      }
+
       if (!res.ok) {
         setBookingError(
           typeof data?.error === "string"
@@ -429,7 +461,7 @@ export default function HomeTriagePage() {
   }
 
   async function handleLogout() {
-    await fetch("/api/auth/logout", { method: "POST" });
+    await fetch("/api/auth/logout", { method: "POST", credentials: "include" });
     router.replace("/login");
     router.refresh();
   }
@@ -773,6 +805,3 @@ export default function HomeTriagePage() {
     </div>
   );
 }
-
-
-
