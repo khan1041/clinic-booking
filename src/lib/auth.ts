@@ -1,12 +1,16 @@
 
 
+
 import crypto from "crypto";
 import { cookies } from "next/headers";
 import { connectDB } from "@/lib/mongodb";
 import { User, type UserRole } from "@/models/User";
 
 const COOKIE_NAME = "clinic_session";
-const SECRET = process.env.AUTH_SECRET || "change-this-secret-in-env";
+const SECRET =
+  process.env.AUTH_SECRET ||
+  process.env.JWT_SECRET ||
+  "change-this-secret-in-env";
 
 export interface SessionPayload {
   userId: string;
@@ -112,6 +116,7 @@ export function getSessionCookieConfig(token: string) {
     value: token,
     httpOnly: true,
     sameSite: "lax" as const,
+    secure: process.env.NODE_ENV === "production",
     path: "/",
     maxAge: 60 * 60 * 24 * 7,
   };
@@ -123,8 +128,8 @@ export function getClearSessionCookieConfig() {
     value: "",
     httpOnly: true,
     sameSite: "lax" as const,
+    secure: process.env.NODE_ENV === "production",
     path: "/",
     maxAge: 0,
   };
 }
-
