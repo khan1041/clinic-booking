@@ -1,29 +1,7 @@
+
+
 import { NextRequest, NextResponse } from "next/server";
-import { jwtVerify } from "jose";
-
-const SESSION_COOKIE_NAME = "clinic_session";
-
-function getSecretKey(): Uint8Array | null {
-  const secret = (process.env.AUTH_SECRET || process.env.JWT_SECRET || "").trim();
-  if (!secret) return null;
-  return new TextEncoder().encode(secret);
-}
-
-async function verifySessionToken(token: string) {
-  const key = getSecretKey();
-  if (!key) return null;
-
-  try {
-    const { payload } = await jwtVerify(token, key);
-    return {
-      userId: String(payload.userId || payload.sub || payload.id || ""),
-      role: String(payload.role || "user"),
-      name: String(payload.name || ""),
-    };
-  } catch {
-    return null;
-  }
-}
+import { AUTH_COOKIE_NAME, verifyAuthToken } from "@/lib/jwt";
 
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
@@ -38,8 +16,8 @@ export async function middleware(req: NextRequest) {
     return NextResponse.next();
   }
 
-  const token = req.cookies.get(SESSION_COOKIE_NAME)?.value;
-  const user = token ? await verifySessionToken(token) : null;
+  const token = req.cookies.get(AUTH_COOKIE_NAME)?.value;
+  const user = token ? await verifyAuthToken(token) : null;
 
   if (!user || !user.userId) {
     if (isProtectedApi) {

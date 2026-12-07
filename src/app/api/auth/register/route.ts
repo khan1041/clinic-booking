@@ -3,11 +3,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import connectDB from "@/lib/mongodb";
 import User from "@/models/User";
-import {
-  hashPassword,
-  createSessionToken,
-  getSessionCookieConfig,
-} from "@/lib/auth";
+import { hashPassword, getSessionCookieConfig } from "@/lib/auth";
+import { signAuthToken } from "@/lib/jwt";
 
 export async function POST(req: NextRequest) {
   try {
@@ -19,7 +16,7 @@ export async function POST(req: NextRequest) {
 
     if (!name || !email || !password) {
       return NextResponse.json(
-        { error: "নাম, ইমেইল এবং পাসওয়ার্ড দেওয়া বাধ্যতামূলক।" },
+        { error: "নাম, ইমেইল এবং পাসওয়ার্ড দেওয়া বাধ্যতামূলক।" },
         { status: 400 }
       );
     }
@@ -34,7 +31,7 @@ export async function POST(req: NextRequest) {
 
     if (password.length < 6) {
       return NextResponse.json(
-        { error: "পাসওয়ার্ড অন্তত ৬ অক্ষরের হতে হবে।" },
+        { error: "পাসওয়ার্ড অন্তত ৬ অক্ষরের হতে হবে।" },
         { status: 400 }
       );
     }
@@ -44,7 +41,7 @@ export async function POST(req: NextRequest) {
     const existingUser = await User.findOne({ email });
     if (existingUser) {
       return NextResponse.json(
-        { error: "এই ইমেইল দিয়ে ইতিমধ্যে একটি অ্যাকাউন্ট আছে।" },
+        { error: "এই ইমেইল দিয়ে ইতিমধ্যে একটি অ্যাকাউন্ট আছে।" },
         { status: 409 }
       );
     }
@@ -57,10 +54,16 @@ export async function POST(req: NextRequest) {
       role: "patient",
     });
 
-    const token = createSessionToken(user);
+    const token = await signAuthToken({
+      userId: String(user._id),
+      name: user.name,
+      email: user.email,
+      role: user.role,
+    });
+
     const res = NextResponse.json(
       {
-        message: "রেজিস্ট্রেশন সফল হয়েছে।",
+        message: "রেজিস্ট্রেশন সফল হয়েছে।",
         user: {
           id: String(user._id),
           name: user.name,
@@ -77,9 +80,8 @@ export async function POST(req: NextRequest) {
   } catch (err) {
     console.error("Register error:", err);
     return NextResponse.json(
-      { error: "সার্ভারে সমস্যা হয়েছে।" },
+      { error: "সার্ভারে সমস্যা হয়েছে।" },
       { status: 500 }
     );
   }
 }
-

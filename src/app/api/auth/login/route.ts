@@ -1,11 +1,11 @@
+
+
+
 import { NextRequest, NextResponse } from "next/server";
 import connectDB from "@/lib/mongodb";
 import User from "@/models/User";
-import {
-  verifyPassword,
-  createSessionToken,
-  getSessionCookieConfig,
-} from "@/lib/auth";
+import { verifyPassword, getSessionCookieConfig } from "@/lib/auth";
+import { signAuthToken } from "@/lib/jwt";
 
 export async function POST(req: NextRequest) {
   try {
@@ -30,7 +30,13 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const token = createSessionToken(user);
+    const token = await signAuthToken({
+      userId: String(user._id),
+      name: user.name,
+      email: user.email,
+      role: user.role,
+    });
+
     const res = NextResponse.json({
       user: {
         id: String(user._id),
